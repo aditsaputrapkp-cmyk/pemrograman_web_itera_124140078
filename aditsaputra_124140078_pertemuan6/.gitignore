@@ -1,0 +1,36 @@
+# --- Python / virtual environment ---
+venv/
+env/
+.venv/
+ENV/
+*.egg-info/
+dist/
+build/
+eggs/
+.eggs/
+
+# --- Cache Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+.coveragerc.local
+
+# --- Database lokal ---
+*.sqlite
+*.sqlite3
+*.db
+
+# --- Editor / OS ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# --- Log & file sementara ---
+*.log
+.hypothesis/
