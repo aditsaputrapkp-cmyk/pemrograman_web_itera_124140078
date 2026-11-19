@@ -14,12 +14,20 @@ with open(os.path.join(here, 'README.md'), encoding='utf-8') as f:
 requires = [
     'pyramid',
     'pyramid_tm',
+    'pyramid_retry',
+    'pyramid_jinja2',
+    'pyramid_debugtoolbar',
     'SQLAlchemy',
     'transaction',
     'zope.sqlalchemy',
     'waitress',
-    'psycopg2-binary',
     'alembic',
+    # Driver PostgreSQL.
+    # - psycopg2-binary: driver klasik (dipakai pada modul praktikum)
+    # - psycopg[binary]: driver v3, dibutuhkan SQLAlchemy 2.x agar URI
+    #   `postgresql://...` dapat dibuka tanpa error ModuleNotFoundError.
+    'psycopg2-binary',
+    'psycopg[binary]',
 ]
 
 tests_require = [

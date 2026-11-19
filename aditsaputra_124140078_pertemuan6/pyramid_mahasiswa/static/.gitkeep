@@ -1,0 +1,2 @@
+# Folder static ikut ter-track Git agar `config.add_static_view('static', ...)`
+# pada routes.py tetap valid setelah repositori di-clone.
