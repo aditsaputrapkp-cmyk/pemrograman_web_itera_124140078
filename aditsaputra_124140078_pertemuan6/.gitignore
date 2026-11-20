@@ -12,6 +12,8 @@ eggs/
 # --- Cache Python ---
 __pycache__/
 *.py[cod]
+*.pyc
+*.pyo
 *$py.class
 *.so
 .pytest_cache/

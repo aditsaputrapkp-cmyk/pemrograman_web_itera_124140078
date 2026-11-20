@@ -4,13 +4,19 @@ import sys
 from datetime import date
 
 from pyramid.paster import bootstrap, setup_logging
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import IntegrityError, OperationalError
 
 from .. import models
 
 
 def setup_models(dbsession):
-    """Menambahkan data awal (seeding) mahasiswa dan matakuliah."""
+    """Menambahkan data awal (seeding) mahasiswa dan matakuliah.
+
+    Fungsi ini bersifat idempotent: data yang sudah ada (dicek berdasarkan
+    kolom unik ``nim`` dan ``kode_mk``) dilewati, sehingga skrip aman
+    dijalankan berulang kali tanpa memicu pelanggaran constraint UNIQUE
+    maupun menduplikasi baris.
+    """
     daftar_mahasiswa = [
         models.Mahasiswa(
             nim='12345',
@@ -30,33 +36,40 @@ def setup_models(dbsession):
 
     daftar_matakuliah = [
         models.Matakuliah(
-            kode_mk='IF2110',
-            nama_mk='Pemrograman Web',
+            kode_mk='IF25-22014',
+            nama_mk='Pengembangan Aplikasi Web',
+            sks=3,
+            semester=5,
+        ),
+        models.Matakuliah(
+            kode_mk='IF25-21012',
+            nama_mk='Basis Data',
             sks=3,
             semester=3,
         ),
         models.Matakuliah(
-            kode_mk='IF3140',
-            nama_mk='Basis Data',
+            kode_mk='IF25-12003',
+            nama_mk='Algoritma dan Struktur Data',
             sks=4,
-            semester=5,
-        ),
-        models.Matakuliah(
-            kode_mk='IF2230',
-            nama_mk='Struktur Data',
-            sks=3,
-            semester=4,
-        ),
-        models.Matakuliah(
-            kode_mk='IF3150',
-            nama_mk='Rekayasa Perangkat Lunak',
-            sks=3,
-            semester=5,
+            semester=3,
         ),
     ]
 
-    dbsession.add_all(daftar_mahasiswa)
-    dbsession.add_all(daftar_matakuliah)
+    # Hanya tambahkan mahasiswa yang NIM-nya belum ada di database.
+    nim_terdaftar = {
+        nim for (nim,) in dbsession.query(models.Mahasiswa.nim).all()
+    }
+    for mahasiswa in daftar_mahasiswa:
+        if mahasiswa.nim not in nim_terdaftar:
+            dbsession.add(mahasiswa)
+
+    # Hanya tambahkan matakuliah yang kode_mk-nya belum ada di database.
+    kode_terdaftar = {
+        kode for (kode,) in dbsession.query(models.Matakuliah.kode_mk).all()
+    }
+    for matakuliah in daftar_matakuliah:
+        if matakuliah.kode_mk not in kode_terdaftar:
+            dbsession.add(matakuliah)
 
 
 def parse_args(argv):
@@ -85,6 +98,11 @@ def main(argv=sys.argv):
         print('Pyramid gagal terhubung ke database SQL.')
         print('Pastikan service PostgreSQL berjalan dan connection '
               'string di development.ini benar.')
+        raise SystemExit(1)
+    except IntegrityError as exc:
+        print('Seeding dibatalkan karena melanggar constraint database:')
+        print(exc)
+        raise SystemExit(1)
 
 
 if __name__ == '__main__':

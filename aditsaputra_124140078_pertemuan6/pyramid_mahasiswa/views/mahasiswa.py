@@ -6,6 +6,7 @@ from pyramid.httpexceptions import (
     HTTPNotFound,
 )
 from pyramid.view import view_config
+from sqlalchemy.exc import IntegrityError
 
 from ..models import Mahasiswa
 
@@ -99,8 +100,16 @@ def mahasiswa_add(request):
 
     dbsession = request.dbsession
     dbsession.add(mahasiswa)
-    # Flush agar nilai primary key hasil autoincrement langsung terisi.
-    dbsession.flush()
+    try:
+        # Flush agar nilai primary key hasil autoincrement langsung terisi.
+        dbsession.flush()
+    except IntegrityError:
+        dbsession.rollback()
+        return HTTPBadRequest(
+            json_body={
+                'error': f"NIM '{json_data['nim']}' sudah digunakan"
+            }
+        )
 
     return {'success': True, 'mahasiswa': mahasiswa.to_dict()}
 
@@ -160,6 +169,14 @@ def mahasiswa_update(request):
                 )
         else:
             mahasiswa.tanggal_lahir = None
+
+    try:
+        dbsession.flush()
+    except IntegrityError:
+        dbsession.rollback()
+        return HTTPBadRequest(
+            json_body={'error': 'NIM sudah digunakan mahasiswa lain'}
+        )
 
     return {'success': True, 'mahasiswa': mahasiswa.to_dict()}
 
